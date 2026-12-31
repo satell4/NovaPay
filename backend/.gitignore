@@ -1,0 +1,15 @@
+node_modules/
+dist/
+
+# Variabel lingkungan
+.env
+.env.*
+!.env.example
+
+# Prisma client hasil generate
+src/generated/
+
+# Cache build TypeScript
+*.tsbuildinfo
+
+coverage/
