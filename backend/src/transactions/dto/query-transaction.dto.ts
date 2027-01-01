@@ -1,18 +1,28 @@
-import { IsOptional, IsString, IsInt, Min } from 'class-validator';
+import { IsOptional, IsString, IsInt, Min, IsIn, Matches } from 'class-validator';
 import { Type } from 'class-transformer';
 
 export class QueryTransactionDto {
   @IsOptional()
   @IsString()
-  status?: string; // contoh: PENDING, SUCCESS, FAILED
+  status?: string;
 
   @IsOptional()
   @IsString()
-  type?: string; // contoh: INCOME, EXPENSE, TRANSFER, TOPUP
+  type?: string;
 
   @IsOptional()
   @IsString()
   search?: string;
+
+  @IsOptional()
+  @Matches(/^\d{4}-\d{2}-\d{2}$/, {
+    message: 'Format tanggal harus YYYY-MM-DD',
+  })
+  date?: string;
+
+  @IsOptional()
+  @IsIn(['asc', 'desc'])
+  sort?: 'asc' | 'desc' = 'desc';
 
   @IsOptional()
   @Type(() => Number)

@@ -68,13 +68,21 @@
               <input
                 v-model="searchQuery"
                 type="text"
-                placeholder="Cari seluruh transaksi atau penerima..."
+                placeholder="Cari transaksi, penerima, atau tanggal..."
                 class="search-input"
-                aria-label="Cari transaksi atau penerima"
+                aria-label="Cari transaksi, penerima, atau tanggal"
               />
             </div>
 
             <div class="filter-group">
+              <input
+                v-model="selectedDate"
+                type="date"
+                class="filter-select date-input"
+                aria-label="Filter berdasarkan tanggal"
+                title="Filter berdasarkan tanggal"
+              />
+
               <select
                 v-model="selectedFilter"
                 class="filter-select"
@@ -85,6 +93,24 @@
                 <option value="topup">Top Up</option>
                 <option value="pembayaran">Pembayaran</option>
               </select>
+
+              <select
+                v-model="sortOrder"
+                class="filter-select"
+                aria-label="Urutan waktu transaksi"
+              >
+                <option value="newest">Terbaru ke Terlama</option>
+                <option value="oldest">Terlama ke Terbaru</option>
+              </select>
+
+              <button
+                v-if="hasActiveFilters"
+                type="button"
+                class="reset-btn"
+                @click="resetFilters"
+              >
+                Reset
+              </button>
             </div>
           </div>
 
@@ -100,12 +126,12 @@
                 </tr>
               </thead>
               <tbody>
-                <tr v-if="filteredTransactions.length === 0">
+                <tr v-if="paginatedTransactions.length === 0">
                   <td colspan="5" class="empty-state">
                     Tidak ada transaksi yang ditemukan.
                   </td>
                 </tr>
-                <tr v-for="item in filteredTransactions" :key="item.id">
+                <tr v-for="item in paginatedTransactions" :key="item.id">
                   <td class="date-cell">{{ formatDate(item.createdAt || item.date) }}</td>
                   <td class="description-cell">
                     <span class="title-text">{{ item.title || item.description || 'Transaksi' }}</span>
@@ -130,6 +156,31 @@
               </tbody>
             </table>
           </div>
+
+          <div v-if="filteredTransactions.length > 0" class="pagination-bar">
+            <span class="pagination-info">
+              Menampilkan {{ paginatedTransactions.length }} dari {{ filteredTransactions.length }} transaksi
+              (Halaman {{ currentPage }} dari {{ totalPages }})
+            </span>
+            <div class="pagination-controls">
+              <button
+                type="button"
+                class="page-btn"
+                :disabled="currentPage <= 1"
+                @click="currentPage--"
+              >
+                Sebelumnya
+              </button>
+              <button
+                type="button"
+                class="page-btn"
+                :disabled="currentPage >= totalPages"
+                @click="currentPage++"
+              >
+                Berikutnya
+              </button>
+            </div>
+          </div>
         </div>
       </DataState>
     </div>
@@ -137,7 +188,7 @@
 </template>
 
 <script>
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, watch, onMounted } from 'vue'
 import { useFetch } from '../composables/useFetch'
 import {
   getTransactionDashboardData,
@@ -154,6 +205,10 @@ export default {
   setup() {
     const searchQuery = ref('')
     const selectedFilter = ref('all')
+    const selectedDate = ref('')
+    const sortOrder = ref('newest')
+    const currentPage = ref(1)
+    const itemsPerPage = 5
     const aiInsight = ref({})
     const aiLoading = ref(false)
 
@@ -182,6 +237,27 @@ export default {
     const summary = computed(() => data.value?.summary || {})
     const transactions = computed(() => data.value?.transactions || [])
 
+    const hasActiveFilters = computed(() => {
+      return (
+        searchQuery.value.trim() !== '' ||
+        selectedFilter.value !== 'all' ||
+        selectedDate.value !== '' ||
+        sortOrder.value !== 'newest'
+      )
+    })
+
+    const resetFilters = () => {
+      searchQuery.value = ''
+      selectedFilter.value = 'all'
+      selectedDate.value = ''
+      sortOrder.value = 'newest'
+      currentPage.value = 1
+    }
+
+    watch([searchQuery, selectedFilter, selectedDate, sortOrder], () => {
+      currentPage.value = 1
+    })
+
     const isIncomeItem = (item) => {
       if (typeof item.isIncome === 'boolean') return item.isIncome
       const t = (item.type || '').toUpperCase()
@@ -205,30 +281,6 @@ export default {
       }
     }
 
-    const filteredTransactions = computed(() => {
-      return transactions.value.filter((item) => {
-        const rawType = (item.type || '').toLowerCase()
-
-        let normalizedType = rawType
-        if (rawType.includes('pay') || rawType.includes('bayar') || rawType.includes('expense')) {
-          normalizedType = 'pembayaran'
-        } else if (rawType.includes('top') || rawType.includes('income')) {
-          normalizedType = 'topup'
-        }
-
-        const currentFilter = selectedFilter.value.toLowerCase()
-        const matchesFilter = currentFilter === 'all' || normalizedType === currentFilter
-
-        const keyword = searchQuery.value.toLowerCase()
-        const matchesSearch =
-          (item.title && item.title.toLowerCase().includes(keyword)) ||
-          (item.description && item.description.toLowerCase().includes(keyword)) ||
-          (item.recipientOrSender && item.recipientOrSender.toLowerCase().includes(keyword))
-
-        return matchesFilter && matchesSearch
-      })
-    })
-
     const formatCurrency = (val) => {
       return new Intl.NumberFormat('id-ID', {
         style: 'currency',
@@ -249,9 +301,67 @@ export default {
       return new Date(dateString).toLocaleDateString('id-ID', options)
     }
 
+    const filteredTransactions = computed(() => {
+      const filtered = transactions.value.filter((item) => {
+        const rawType = (item.type || '').toLowerCase()
+
+        let normalizedType = rawType
+        if (rawType.includes('pay') || rawType.includes('bayar') || rawType.includes('expense')) {
+          normalizedType = 'pembayaran'
+        } else if (rawType.includes('top') || rawType.includes('income')) {
+          normalizedType = 'topup'
+        }
+
+        const currentFilter = selectedFilter.value.toLowerCase()
+        const matchesFilter = currentFilter === 'all' || normalizedType === currentFilter
+
+        let matchesDate = true
+        if (selectedDate.value) {
+          const itemDateObj = new Date(item.createdAt || item.date)
+          const itemLocalDate = !isNaN(itemDateObj.getTime())
+            ? itemDateObj.toLocaleDateString('en-CA')
+            : ''
+          matchesDate = itemLocalDate === selectedDate.value
+        }
+
+        const keyword = searchQuery.value.trim().toLowerCase()
+        const formattedDateText = formatDate(item.createdAt || item.date).toLowerCase()
+        const matchesSearch =
+          !keyword ||
+          (item.title && item.title.toLowerCase().includes(keyword)) ||
+          (item.description && item.description.toLowerCase().includes(keyword)) ||
+          (item.recipientOrSender && item.recipientOrSender.toLowerCase().includes(keyword)) ||
+          (item.reference && item.reference.toLowerCase().includes(keyword)) ||
+          formattedDateText.includes(keyword)
+
+        return matchesFilter && matchesDate && matchesSearch
+      })
+
+      return [...filtered].sort((a, b) => {
+        const timeA = new Date(a.createdAt || a.date || 0).getTime()
+        const timeB = new Date(b.createdAt || b.date || 0).getTime()
+        return sortOrder.value === 'newest' ? timeB - timeA : timeA - timeB
+      })
+    })
+
+    const totalPages = computed(() => {
+      return Math.max(1, Math.ceil(filteredTransactions.value.length / itemsPerPage))
+    })
+
+    const paginatedTransactions = computed(() => {
+      const start = (currentPage.value - 1) * itemsPerPage
+      return filteredTransactions.value.slice(start, start + itemsPerPage)
+    })
+
     return {
       searchQuery,
       selectedFilter,
+      selectedDate,
+      sortOrder,
+      currentPage,
+      totalPages,
+      hasActiveFilters,
+      resetFilters,
       loading,
       error,
       loadAll,
@@ -260,6 +370,7 @@ export default {
       aiLoading,
       loadAiInsight,
       filteredTransactions,
+      paginatedTransactions,
       isIncomeItem,
       statusClass,
       handleStatusChange,
@@ -424,14 +535,22 @@ export default {
 
 .filter-bar {
   display: flex;
-  gap: 16px;
+  flex-wrap: wrap;
+  gap: 12px;
   margin-bottom: 20px;
   align-items: center;
 }
 
 .search-box {
   position: relative;
-  flex: 1;
+  flex: 1 1 240px;
+}
+
+.filter-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
 }
 
 .search-icon {
@@ -462,7 +581,7 @@ export default {
 }
 
 .filter-select {
-  padding: 10px 16px;
+  padding: 10px 14px;
   border: 1px solid #E2E8F0;
   border-radius: 10px;
   font-size: 14px;
@@ -471,6 +590,21 @@ export default {
   color: #334155;
   background-color: #FAFAFA;
   cursor: pointer;
+}
+
+.reset-btn {
+  padding: 10px 14px;
+  border-radius: 10px;
+  border: 1px solid #CBD5E1;
+  background-color: #FFFFFF;
+  color: #475569;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.reset-btn:hover {
+  background-color: #F1F5F9;
 }
 
 .table-responsive {
@@ -577,6 +711,46 @@ export default {
   padding: 32px;
 }
 
+.pagination-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 16px;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.pagination-info {
+  font-size: 13px;
+  color: #64748B;
+}
+
+.pagination-controls {
+  display: flex;
+  gap: 8px;
+}
+
+.page-btn {
+  padding: 7px 14px;
+  border-radius: 8px;
+  border: 1px solid #E2E8F0;
+  background-color: #FFFFFF;
+  color: #334155;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.page-btn:hover:not(:disabled) {
+  border-color: #6366F1;
+  color: #6366F1;
+}
+
+.page-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
 @media (max-width: 640px) {
   .page-wrapper {
     padding: 16px 12px;
@@ -592,12 +766,14 @@ export default {
     align-items: stretch;
   }
 
-  .filter-bar {
+  .filter-bar,
+  .filter-group {
     flex-direction: column;
     align-items: stretch;
   }
 
-  .filter-select {
+  .filter-select,
+  .reset-btn {
     width: 100%;
   }
 

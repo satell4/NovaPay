@@ -81,7 +81,7 @@ export class TransactionsService {
     const page = Number(query.page) || 1;
     const limit = Number(query.limit) || 10;
     const skip = (page - 1) * limit;
-    const { status, type, search } = query;
+    const { status, type, search, date, sort } = query;
 
     const where: any = {};
 
@@ -100,6 +100,15 @@ export class TransactionsService {
       }
     }
 
+    if (date && date.trim()) {
+      const startOfDay = new Date(`${date.trim()}T00:00:00.000+07:00`);
+      const endOfDay = new Date(`${date.trim()}T23:59:59.999+07:00`);
+      where.createdAt = {
+        gte: startOfDay,
+        lte: endOfDay,
+      };
+    }
+
     if (search && search.trim()) {
       const keyword = search.trim();
       where.OR = [
@@ -110,10 +119,12 @@ export class TransactionsService {
       ];
     }
 
+    const sortDirection = sort === 'asc' ? 'asc' : 'desc';
+
     const [data, total] = await Promise.all([
       this.prisma.transaction.findMany({
         where,
-        orderBy: { createdAt: 'desc' },
+        orderBy: { createdAt: sortDirection },
         skip,
         take: limit,
       }),
@@ -127,7 +138,7 @@ export class TransactionsService {
         limit,
         total,
         totalPages: Math.ceil(total / limit),
-        filters: { status, type, search },
+        filters: { status, type, search, date, sort: sortDirection },
       },
     };
   }
