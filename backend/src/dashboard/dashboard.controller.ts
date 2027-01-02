@@ -21,4 +21,9 @@ export class DashboardController {
   getStats(@CurrentUser() user: CurrentUserPayload) {
     return this.dashboardService.getStats(user.id);
   }
+
+  @Get('ai-insight')
+  getAiInsight(@CurrentUser() user: CurrentUserPayload) {
+    return this.dashboardService.getAiInsight(user.id);
+  }
 }

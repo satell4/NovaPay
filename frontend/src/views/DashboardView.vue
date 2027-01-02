@@ -1,6 +1,7 @@
 <script setup>
 import StatCard from '../components/StatCard.vue'
 import DataState from '../components/DataState.vue'
+import AiFinancialInsight from '../components/AiFinancialInsight.vue'
 import { useDashboard } from '../composables/useDashboard'
 import '../assets/styles/dashboard.css'
 
@@ -191,6 +192,8 @@ const {
           </article>
         </div>
       </section>
+
+      <AiFinancialInsight />
 
       <Teleport to="body">
         <div

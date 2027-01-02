@@ -303,3 +303,7 @@ export function clearSession() {
   localStorage.removeItem('token')
   localStorage.removeItem('user')
 }
+
+export async function getAiInsight(token = getToken()) {
+  return apiRequest('/dashboard/ai-insight', { token })
+}

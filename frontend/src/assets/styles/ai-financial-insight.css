@@ -1,0 +1,355 @@
+.ai-insight-section {
+  margin-top: 30px;
+}
+
+.ai-insight-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  margin-bottom: 15px;
+}
+
+.ai-insight-heading .section-title {
+  margin-bottom: 5px;
+}
+
+.ai-insight-description {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.ai-insight-refresh {
+  min-height: 38px;
+  flex-shrink: 0;
+  padding: 8px 15px;
+  color: var(--primary-dark);
+  background: #FFFFFF;
+  border: 1px solid #D9DDF0;
+  border-radius: 9px;
+  font: 600 11px var(--font-heading);
+  box-shadow: 0 2px 6px rgba(20, 35, 59, 0.06);
+  transition: 0.2s ease;
+}
+
+.ai-insight-refresh:hover {
+  color: #FFFFFF;
+  background: var(--primary);
+  border-color: var(--primary);
+  box-shadow: 0 3px 9px rgba(99, 102, 241, 0.18);
+}
+
+.ai-insight-refresh:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.ai-insight-card {
+  padding: 23px;
+  overflow: hidden;
+  background: #FFFFFF;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  box-shadow: 0 3px 14px rgba(20, 35, 59, 0.045);
+}
+
+.ai-insight-overview {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 20px;
+  padding-bottom: 22px;
+  border-bottom: 1px solid var(--line);
+}
+
+.ai-insight-overview-copy {
+  min-width: 0;
+}
+
+.ai-insight-eyebrow {
+  display: block;
+  margin-bottom: 10px;
+  color: var(--primary-dark);
+  font: 800 10px var(--font-heading);
+  letter-spacing: 1px;
+}
+
+.ai-insight-summary {
+  max-width: 800px;
+  margin: 0;
+  color: #35445D;
+  font-size: 13px;
+  line-height: 1.8;
+}
+
+.ai-insight-source {
+  flex-shrink: 0;
+  padding: 7px 11px;
+  color: #4F46B5;
+  background: var(--primary-soft);
+  border-radius: 8px;
+  font: 700 10px var(--font-heading);
+}
+
+.ai-insight-metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 20px;
+}
+
+.ai-insight-metric {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  padding: 15px;
+  background: #F8F9FD;
+  border: 1px solid #EEF0F6;
+  border-radius: 11px;
+}
+
+.ai-insight-metric > span {
+  color: var(--muted);
+  font: 600 10px/1.5 var(--font-heading);
+}
+
+.ai-insight-metric strong {
+  color: var(--ink);
+  font: 800 17px var(--font-heading);
+  overflow-wrap: anywhere;
+}
+
+.ai-insight-metric strong.positive {
+  color: #16845B;
+}
+
+.ai-insight-metric strong.negative {
+  color: #DC2626;
+}
+
+.ai-insight-metric strong.neutral {
+  color: #64748B;
+  font-size: 13px;
+}
+
+.ai-insight-metric small {
+  color: #929DB0;
+  font-size: 9px;
+  line-height: 1.5;
+}
+
+.ai-insight-status {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 22px;
+  margin-top: 18px;
+  padding-bottom: 19px;
+  border-bottom: 1px solid var(--line);
+}
+
+.ai-insight-status > div {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: #64748B;
+  font-size: 11px;
+}
+
+.ai-status-dot {
+  width: 7px;
+  height: 7px;
+  flex-shrink: 0;
+  border-radius: 50%;
+}
+
+.ai-status-dot.success {
+  background: #10B981;
+}
+
+.ai-status-dot.pending {
+  background: #D69E2E;
+}
+
+.ai-status-dot.failed {
+  background: #EF4444;
+}
+
+.ai-insight-recommendations {
+  margin-top: 20px;
+}
+
+.ai-insight-recommendation-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.ai-insight-recommendation-heading h3 {
+  margin: 0;
+  color: var(--ink);
+  font: 800 14px var(--font-heading);
+}
+
+.ai-insight-recommendation-heading span {
+  color: #94A0B2;
+  font: 700 9px var(--font-heading);
+  letter-spacing: 0.7px;
+}
+
+.ai-insight-recommendations ul {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ai-insight-recommendations li {
+  position: relative;
+  padding-left: 19px;
+  color: #526078;
+  font-size: 11px;
+  line-height: 1.7;
+}
+
+.ai-insight-recommendations li::before {
+  content: '';
+  position: absolute;
+  top: 7px;
+  left: 1px;
+  width: 7px;
+  height: 7px;
+  background: var(--primary);
+  border-radius: 50%;
+}
+
+.ai-insight-no-recommendation {
+  margin: 0;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.ai-insight-footer {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 21px;
+  padding-top: 13px;
+  border-top: 1px solid #F0F2F7;
+  color: #99A3B4;
+  font-size: 9px;
+}
+
+.ai-insight-no-data {
+  margin-top: 18px;
+  padding: 14px;
+  color: #64748B;
+  background: #F8F9FD;
+  border: 1px dashed #DCE2ED;
+  border-radius: 10px;
+  font-size: 12px;
+  text-align: center;
+}
+
+.ai-insight-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 13px;
+  min-height: 170px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.ai-insight-state p {
+  margin: 0;
+}
+
+.ai-insight-loader {
+  width: 25px;
+  height: 25px;
+  border: 3px solid #E6E8FA;
+  border-top-color: var(--primary);
+  border-radius: 50%;
+  animation: ai-insight-spin 0.8s linear infinite;
+}
+
+.ai-insight-error {
+  padding: 18px;
+  color: #B42318;
+  background: #FEF3F2;
+  border-radius: 10px;
+  font-size: 12px;
+}
+
+.ai-insight-error p {
+  margin: 0 0 12px;
+}
+
+.ai-insight-error button {
+  padding: 7px 13px;
+  color: #FFFFFF;
+  background: #DC2626;
+  border: 0;
+  border-radius: 7px;
+  font: 600 11px var(--font-heading);
+}
+
+@keyframes ai-insight-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (max-width: 900px) {
+  .ai-insight-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 560px) {
+  .ai-insight-heading {
+    align-items: flex-start;
+  }
+
+  .ai-insight-heading {
+    flex-direction: column;
+  }
+
+  .ai-insight-refresh {
+    width: 100%;
+  }
+
+  .ai-insight-card {
+    padding: 17px;
+  }
+
+  .ai-insight-overview {
+    flex-direction: column;
+    gap: 13px;
+  }
+
+  .ai-insight-metrics {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ai-insight-status {
+    gap: 12px 18px;
+  }
+
+  .ai-insight-recommendation-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .ai-insight-footer {
+    flex-direction: column;
+    gap: 6px;
+  }
+}
