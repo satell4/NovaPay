@@ -16,36 +16,17 @@ describe('DashboardService', () => {
 
     transactionAggregate = jest
       .fn()
-      .mockResolvedValueOnce({
-        _sum: {
-          amount: 325000,
-        },
-      })
-      .mockResolvedValueOnce({
-        _sum: {
-          amount: 4850000,
-        },
-      })
-      .mockResolvedValueOnce({
-        _sum: {
-          amount: 12500000,
-        },
-      })
-      .mockResolvedValueOnce({
-        _sum: {
-          amount: 75000,
-        },
-      })
-      .mockResolvedValueOnce({
-        _sum: {
-          amount: 1200000,
-        },
-      });
+      .mockResolvedValueOnce({ _sum: { amount: 325000 } })
+      .mockResolvedValueOnce({ _sum: { amount: 4850000 } })
+      .mockResolvedValueOnce({ _sum: { amount: 12500000 } })
+      .mockResolvedValueOnce({ _sum: { amount: 75000 } })
+      .mockResolvedValueOnce({ _sum: { amount: 1200000 } });
 
     transactionCount = jest
       .fn()
       .mockResolvedValueOnce(96)
-      .mockResolvedValueOnce(4);
+      .mockResolvedValueOnce(4)
+      .mockResolvedValueOnce(100);
 
     const prismaMock = {
       wallet: {
@@ -62,54 +43,51 @@ describe('DashboardService', () => {
     );
   });
 
-  it('should return dashboard statistics', async () => {
-    const result = await service.getStats();
+  it('should return dashboard statistics for the authenticated merchant', async () => {
+    const result = await service.getStats('user-1');
 
-    expect(result.balance).toEqual({
-      amount: 1250000,
-      withdrawFee: 3500,
+    expect(result.balance).toBe(1250000);
+    expect(result.withdrawFee).toBe(3500);
+    expect(result.transactionsToday).toBe(325000);
+    expect(result.transactionsMonth).toBe(4850000);
+    expect(result.transactionsYear).toBe(12500000);
+    expect(result.pendingAmount).toBe(75000);
+    expect(result.qrisVolume).toBe(1200000);
+    expect(result.successRate).toBe(96);
+    expect(result.dataReady).toBe(true);
+
+    expect(result.period).toHaveProperty('today');
+    expect(result.period).toHaveProperty('month');
+    expect(result.period).toHaveProperty('year');
+
+    expect(walletAggregate).toHaveBeenCalledWith({
+      where: {
+        userId: 'user-1',
+      },
+      _sum: {
+        balance: true,
+      },
     });
 
-    expect(result.stats).toHaveLength(6);
-
-    expect(result.stats[0]).toMatchObject({
-      title: 'Transaksi Hari Ini',
-      value: 325000,
-      format: 'currency',
+    expect(transactionCount).toHaveBeenCalledWith({
+      where: {
+        userId: 'user-1',
+        status: 'SUCCESS',
+      },
     });
 
-    expect(result.stats[1]).toMatchObject({
-      title: 'Transaksi Bulan Ini',
-      value: 4850000,
-      format: 'currency',
-    });
-
-    expect(result.stats[2]).toMatchObject({
-      title: 'Transaksi Tahun Ini',
-      value: 12500000,
-      format: 'currency',
-    });
-
-    expect(result.stats[3]).toMatchObject({
-      title: 'Total Transaksi Pending',
-      value: 75000,
-      format: 'currency',
-    });
-
-    expect(result.stats[4]).toMatchObject({
-      title: 'Volume My QRIS',
-      value: 1200000,
-      format: 'currency',
-    });
-
-    expect(result.stats[5]).toMatchObject({
-      title: 'Success Rate',
-      value: 96,
-      format: 'percent',
-    });
+    expect(transactionAggregate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          userId: 'user-1',
+          status: 'SUCCESS',
+          paymentMethod: 'QRIS',
+        }),
+      }),
+    );
   });
 
-  it('should return zero values when no transactions exist', async () => {
+  it('should return zero values when merchant has no transactions', async () => {
     walletAggregate.mockResolvedValue({
       _sum: {
         balance: null,
@@ -129,14 +107,39 @@ describe('DashboardService', () => {
     transactionCount.mockReset();
     transactionCount.mockResolvedValue(0);
 
-    const result = await service.getStats();
+    const result = await service.getStats('user-empty');
 
-    expect(result.balance.amount).toBe(0);
-    expect(result.stats[0].value).toBe(0);
-    expect(result.stats[1].value).toBe(0);
-    expect(result.stats[2].value).toBe(0);
-    expect(result.stats[3].value).toBe(0);
-    expect(result.stats[4].value).toBe(0);
-    expect(result.stats[5].value).toBe(0);
+    expect(result.balance).toBe(0);
+    expect(result.transactionsToday).toBe(0);
+    expect(result.transactionsMonth).toBe(0);
+    expect(result.transactionsYear).toBe(0);
+    expect(result.pendingAmount).toBe(0);
+    expect(result.qrisVolume).toBe(0);
+    expect(result.successRate).toBe(0);
+    expect(result.dataReady).toBe(false);
+  });
+
+  it('should calculate success rate correctly', async () => {
+    transactionCount.mockReset();
+    transactionCount
+      .mockResolvedValueOnce(75)
+      .mockResolvedValueOnce(25)
+      .mockResolvedValueOnce(100);
+
+    const result = await service.getStats('user-1');
+
+    expect(result.successRate).toBe(75);
+  });
+
+  it('should isolate dashboard queries by merchant', async () => {
+    await service.getStats('merchant-a');
+
+    const walletCall = walletAggregate.mock.calls[0][0];
+
+    expect(walletCall.where.userId).toBe('merchant-a');
+
+    for (const call of transactionAggregate.mock.calls) {
+      expect(call[0].where.userId).toBe('merchant-a');
+    }
   });
 });

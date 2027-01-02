@@ -12,9 +12,25 @@ async function request(path) {
 }
 
 async function requestDashboard() {
-  const response = await fetch(`${API_BASE_URL}/dashboard/stats`)
+  const token = localStorage.getItem('token')
+
+  let response
+
+  try {
+    response = await fetch(`${API_BASE_URL}/dashboard/stats`, {
+      headers: {
+        ...(token ? { Authorization: `Bearer ${token}` } : {})
+      }
+    })
+  } catch {
+    throw new Error('Tidak bisa terhubung ke server. Pastikan backend sudah berjalan.')
+  }
 
   if (!response.ok) {
+    if (response.status === 401) {
+      throw new Error('Sesi login berakhir. Silakan login kembali.')
+    }
+
     throw new Error('Gagal memuat statistik Dashboard dari server.')
   }
 
@@ -26,48 +42,48 @@ export const getDashboard = async () => {
 
   return {
     balance: {
-      amount: result.balance ?? 0,
-      withdrawFee: 3500,
+      amount: Number(result.balance ?? 0),
+      withdrawFee: Number(result.withdrawFee ?? 3500)
     },
     dataReady: result.dataReady ?? false,
     stats: [
       {
         title: 'Transaksi Hari Ini',
-        subtitle: 'Total transaksi hari ini',
-        value: result.transactionsToday ?? 0,
-        format: 'currency',
+        subtitle: result.period?.today ?? 'Hari ini',
+        value: Number(result.transactionsToday ?? 0),
+        format: 'currency'
       },
       {
         title: 'Transaksi Bulan Ini',
-        subtitle: 'Total transaksi bulan ini',
-        value: result.transactionsMonth ?? 0,
-        format: 'currency',
+        subtitle: result.period?.month ?? 'Bulan ini',
+        value: Number(result.transactionsMonth ?? 0),
+        format: 'currency'
       },
       {
         title: 'Transaksi Tahun Ini',
-        subtitle: 'Total transaksi tahun ini',
-        value: result.transactionsYear ?? 0,
-        format: 'currency',
+        subtitle: `Tahun ${result.period?.year ?? new Date().getFullYear()}`,
+        value: Number(result.transactionsYear ?? 0),
+        format: 'currency'
       },
       {
         title: 'Total Transaksi Pending',
         subtitle: 'Menunggu pembayaran',
-        value: result.pendingAmount ?? 0,
-        format: 'currency',
+        value: Number(result.pendingAmount ?? 0),
+        format: 'currency'
       },
       {
         title: 'Volume My QRIS',
         subtitle: 'Bulan ini',
-        value: result.qrisVolume ?? 0,
-        format: 'currency',
+        value: Number(result.qrisVolume ?? 0),
+        format: 'currency'
       },
       {
         title: 'Success Rate',
         subtitle: 'Transaksi berhasil',
-        value: result.successRate ?? 0,
-        format: 'percent',
-      },
-    ],
+        value: Number(result.successRate ?? 0),
+        format: 'percent'
+      }
+    ]
   }
 }
 

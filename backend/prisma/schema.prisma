@@ -31,6 +31,7 @@ model User {
   updatedAt   DateTime     @updatedAt
   wallet      Wallet?
   withdrawals Withdrawal[]
+  transactions Transaction[]
 
   @@map("users")
 }
@@ -99,18 +100,23 @@ model PosTransactionItem {
 
 model Transaction {
   id                String   @id @default(uuid())
+  userId            String?
   title             String
   description       String?
   recipientOrSender String?
   reference         String?
   type              String
+  paymentMethod     String?
   amount            Float
   status            String   @default("SUCCESS")
   createdAt         DateTime @default(now())
   updatedAt         DateTime @updatedAt
 
-  @@index([createdAt])
-  @@index([status, type])
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([userId, createdAt])
+  @@index([userId, status])
+  @@index([paymentMethod, status, createdAt])
   @@map("transactions")
 }
 

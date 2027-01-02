@@ -7,7 +7,7 @@ export class DashboardService {
 
   constructor(private readonly prisma: PrismaService) {}
 
-  async getStats() {
+  async getStats(userId: string) {
     const now = new Date();
 
     const dateParts = new Intl.DateTimeFormat('en-US', {
@@ -25,19 +25,29 @@ export class DashboardService {
     const month = Number(dateValues.month);
     const day = Number(dateValues.day);
 
-    const startOfToday = new Date(Date.UTC(year, month - 1, day, -7));
+    const startOfToday = new Date(
+      Date.UTC(year, month - 1, day, -7),
+    );
 
     const startOfTomorrow = new Date(
       startOfToday.getTime() + 24 * 60 * 60 * 1000,
     );
 
-    const startOfMonth = new Date(Date.UTC(year, month - 1, 1, -7));
+    const startOfMonth = new Date(
+      Date.UTC(year, month - 1, 1, -7),
+    );
 
-    const startOfNextMonth = new Date(Date.UTC(year, month, 1, -7));
+    const startOfNextMonth = new Date(
+      Date.UTC(year, month, 1, -7),
+    );
 
-    const startOfYear = new Date(Date.UTC(year, 0, 1, -7));
+    const startOfYear = new Date(
+      Date.UTC(year, 0, 1, -7),
+    );
 
-    const startOfNextYear = new Date(Date.UTC(year + 1, 0, 1, -7));
+    const startOfNextYear = new Date(
+      Date.UTC(year + 1, 0, 1, -7),
+    );
 
     const [
       walletSummary,
@@ -48,8 +58,12 @@ export class DashboardService {
       qrisSummary,
       successCount,
       failedCount,
+      totalTransactions,
     ] = await Promise.all([
       this.prisma.wallet.aggregate({
+        where: {
+          userId,
+        },
         _sum: {
           balance: true,
         },
@@ -57,6 +71,7 @@ export class DashboardService {
 
       this.prisma.transaction.aggregate({
         where: {
+          userId,
           status: 'SUCCESS',
           createdAt: {
             gte: startOfToday,
@@ -70,6 +85,7 @@ export class DashboardService {
 
       this.prisma.transaction.aggregate({
         where: {
+          userId,
           status: 'SUCCESS',
           createdAt: {
             gte: startOfMonth,
@@ -83,6 +99,7 @@ export class DashboardService {
 
       this.prisma.transaction.aggregate({
         where: {
+          userId,
           status: 'SUCCESS',
           createdAt: {
             gte: startOfYear,
@@ -96,6 +113,7 @@ export class DashboardService {
 
       this.prisma.transaction.aggregate({
         where: {
+          userId,
           status: 'PENDING',
         },
         _sum: {
@@ -105,31 +123,13 @@ export class DashboardService {
 
       this.prisma.transaction.aggregate({
         where: {
+          userId,
           status: 'SUCCESS',
+          paymentMethod: 'QRIS',
           createdAt: {
             gte: startOfMonth,
             lt: startOfNextMonth,
           },
-          OR: [
-            {
-              title: {
-                contains: 'QRIS',
-                mode: 'insensitive',
-              },
-            },
-            {
-              description: {
-                contains: 'QRIS',
-                mode: 'insensitive',
-              },
-            },
-            {
-              recipientOrSender: {
-                contains: 'QRIS',
-                mode: 'insensitive',
-              },
-            },
-          ],
         },
         _sum: {
           amount: true,
@@ -138,13 +138,21 @@ export class DashboardService {
 
       this.prisma.transaction.count({
         where: {
+          userId,
           status: 'SUCCESS',
         },
       }),
 
       this.prisma.transaction.count({
         where: {
+          userId,
           status: 'FAILED',
+        },
+      }),
+
+      this.prisma.transaction.count({
+        where: {
+          userId,
         },
       }),
     ]);
@@ -154,9 +162,9 @@ export class DashboardService {
     const successRate =
       totalProcessed === 0
         ? 0
-        : Number(((successCount / totalProcessed) * 100).toFixed(1));
-
-    const yearAmount = Number(yearSummary._sum.amount ?? 0);
+        : Number(
+            ((successCount / totalProcessed) * 100).toFixed(1),
+          );
 
     const todayLabel = new Intl.DateTimeFormat('id-ID', {
       day: 'numeric',
@@ -172,48 +180,20 @@ export class DashboardService {
     }).format(now);
 
     return {
-      balance: {
-        amount: Number(walletSummary._sum.balance ?? 0),
-        withdrawFee: this.withdrawFee,
+      balance: Number(walletSummary._sum.balance ?? 0),
+      withdrawFee: this.withdrawFee,
+      transactionsToday: Number(todaySummary._sum.amount ?? 0),
+      transactionsMonth: Number(monthSummary._sum.amount ?? 0),
+      transactionsYear: Number(yearSummary._sum.amount ?? 0),
+      pendingAmount: Number(pendingSummary._sum.amount ?? 0),
+      qrisVolume: Number(qrisSummary._sum.amount ?? 0),
+      successRate,
+      dataReady: totalTransactions > 0,
+      period: {
+        today: todayLabel,
+        month: monthLabel,
+        year,
       },
-      stats: [
-        {
-          title: 'Transaksi Hari Ini',
-          subtitle: `Hari ini, ${todayLabel}`,
-          value: Number(todaySummary._sum.amount ?? 0),
-          format: 'currency',
-        },
-        {
-          title: 'Transaksi Bulan Ini',
-          subtitle: monthLabel,
-          value: Number(monthSummary._sum.amount ?? 0),
-          format: 'currency',
-        },
-        {
-          title: 'Transaksi Tahun Ini',
-          subtitle: `Tahun ${year}`,
-          value: yearAmount,
-          format: 'currency',
-        },
-        {
-          title: 'Total Transaksi Pending',
-          subtitle: 'Menunggu pembayaran',
-          value: Number(pendingSummary._sum.amount ?? 0),
-          format: 'currency',
-        },
-        {
-          title: 'Volume My QRIS',
-          subtitle: 'Bulan ini',
-          value: Number(qrisSummary._sum.amount ?? 0),
-          format: 'currency',
-        },
-        {
-          title: 'Success Rate',
-          subtitle: 'Transaksi berhasil',
-          value: successRate,
-          format: 'percent',
-        },
-      ],
     };
   }
 }
