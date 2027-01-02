@@ -1,10 +1,11 @@
 <script setup>
 import { reactive, ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import AuthLayout from '../components/AuthLayout.vue'
-import { getUsers } from '../services/api'
+import { loginUser, saveSession } from '../services/api'
 
 const router = useRouter()
+const route = useRoute()
 
 const form = reactive({
   email: '',
@@ -20,19 +21,18 @@ async function handleSubmit() {
   errorMessage.value = ''
 
   try {
-    // Ambil daftar akun dari mock API (public/data/users.json)
-    const users = await getUsers()
+    // POST /auth/login ke backend NestJS
+    const data = await loginUser({
+      email: form.email,
+      password: form.password,
+    })
 
-    const user = users.find(
-      (item) => item.email === form.email && item.password === form.password,
-    )
+    // Simpan access_token + data user ke localStorage
+    saveSession(data)
 
-    if (!user) {
-      errorMessage.value = 'Email atau password salah.'
-      return
-    }
-
-    router.push('/dashboard')
+    // Kembali ke halaman yang tadi diminta penjaga rute, kalau ada.
+    const redirect = typeof route.query.redirect === 'string' ? route.query.redirect : '/dashboard'
+    router.push(redirect)
   } catch (error) {
     errorMessage.value = error.message
   } finally {
