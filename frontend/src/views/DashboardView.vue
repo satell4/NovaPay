@@ -1,95 +1,48 @@
 <script setup>
-import { ref, computed } from 'vue'
 import StatCard from '../components/StatCard.vue'
 import DataState from '../components/DataState.vue'
-import { getDashboard } from '../services/api'
-import { useFetch } from '../composables/useFetch'
+import { useDashboard } from '../composables/useDashboard'
 import '../assets/styles/dashboard.css'
 
-const { data, loading, error, load } = useFetch(getDashboard)
-
-const showWithdrawModal = ref(false)
-const withdrawAmount = ref('')
-const withdrawMethod = ref('Bank')
-const destinationName = ref('')
-const destinationNumber = ref('')
-const withdrawError = ref('')
-const withdrawSuccess = ref(false)
-
-const formatCurrency = (value) =>
-  new Intl.NumberFormat('id-ID', {
-    style: 'currency',
-    currency: 'IDR',
-    maximumFractionDigits: 0
-  }).format(value)
-
-const formatStat = (stat) => {
-  if (stat.format === 'currency') {
-    return formatCurrency(stat.value)
-  }
-
-  if (stat.format === 'percent') {
-    return `${Number(stat.value).toLocaleString('id-ID', {
-      minimumFractionDigits: 1,
-      maximumFractionDigits: 1
-    })}%`
-  }
-
-  return String(stat.value ?? 'Belum tersedia')
-}
-
-const withdrawFee = computed(() =>
-  Number(data.value?.balance?.withdrawFee ?? 0)
-)
-
-const maxWithdrawAmount = computed(() =>
-  Math.max(
-    0,
-    Number(data.value?.balance?.amount ?? 0) - withdrawFee.value
-  )
-)
-
-const totalWithdrawal = computed(() =>
-  Number(withdrawAmount.value || 0) + withdrawFee.value
-)
-
-const openWithdrawModal = () => {
-  withdrawAmount.value = ''
-  withdrawMethod.value = 'Bank'
-  destinationName.value = ''
-  destinationNumber.value = ''
-  withdrawError.value = ''
-  withdrawSuccess.value = false
-  showWithdrawModal.value = true
-}
-
-const closeWithdrawModal = () => {
-  showWithdrawModal.value = false
-}
-
-const submitWithdrawal = () => {
-  const amount = Number(withdrawAmount.value)
-  const balance = Number(data.value?.balance?.amount ?? 0)
-
-  withdrawError.value = ''
-
-  if (!Number.isFinite(amount) || amount <= 0) {
-    withdrawError.value = 'Masukkan nominal penarikan yang valid.'
-    return
-  }
-
-  if (amount + withdrawFee.value > balance) {
-    withdrawError.value = 'Saldo tidak mencukupi untuk nominal dan biaya penarikan.'
-    return
-  }
-
-  if (!destinationName.value.trim() || !destinationNumber.value.trim()) {
-    withdrawError.value = 'Lengkapi nama penerima dan nomor tujuan.'
-    return
-  }
-
-  withdrawSuccess.value = true
-}
+const {
+  data,
+  loading,
+  error,
+  load,
+  withdrawals,
+  withdrawalHistoryLoading,
+  withdrawalHistoryError,
+  loadWithdrawalHistory,
+  formatCurrency,
+  formatStat,
+  formatDate,
+  openWithdrawModal,
+  closeWithdrawModal,
+  showWithdrawModal,
+  withdrawLoading,
+  withdrawSuccess,
+  withdrawalResult,
+  getWithdrawalStatusLabel,
+  getWithdrawalStatusClass,
+  withdrawProvider,
+  withdrawAmount,
+  withdrawMethod,
+  providerOptions,
+  destinationName,
+  destinationNumber,
+  withdrawFee,
+  maxWithdrawAmount,
+  totalWithdrawal,
+  withdrawError,
+  submitWithdrawal,
+  showCancelConfirmation,
+  closeCancelConfirmation,
+  selectedWithdrawal,
+  cancelConfirmationError,
+  withdrawCancelLoadingId,
+  openCancelConfirmation,
+  confirmCancelWithdrawal,
+} = useDashboard()
 </script>
 
 <template>
@@ -119,7 +72,7 @@ const submitWithdrawal = () => {
               type="button"
               @click="openWithdrawModal"
             >
-              Tarik Dana <span aria-hidden="true">→</span>
+              Tarik Dana
             </button>
 
             <p class="withdraw-fee">
@@ -149,6 +102,96 @@ const submitWithdrawal = () => {
         </div>
       </section>
 
+      <section
+        class="section withdrawal-history-section"
+        aria-labelledby="withdrawal-history-title"
+      >
+        <div class="withdrawal-history-heading">
+          <h2 id="withdrawal-history-title" class="section-title">
+            RIWAYAT PENARIKAN
+          </h2>
+
+          <button
+            class="withdrawal-refresh-button"
+            type="button"
+            :disabled="withdrawalHistoryLoading"
+            @click="loadWithdrawalHistory"
+          >
+            {{ withdrawalHistoryLoading ? 'Memuat...' : 'Muat ulang' }}
+          </button>
+        </div>
+
+        <div
+          v-if="withdrawalHistoryLoading"
+          class="withdrawal-history-state"
+          role="status"
+        >
+          Memuat riwayat penarikan...
+        </div>
+
+        <div
+          v-else-if="withdrawalHistoryError"
+          class="withdrawal-history-error"
+          role="alert"
+        >
+          <p>{{ withdrawalHistoryError }}</p>
+          <button type="button" @click="loadWithdrawalHistory">
+            Coba lagi
+          </button>
+        </div>
+
+        <div
+          v-else-if="withdrawals.length === 0"
+          class="withdrawal-history-state"
+        >
+          Belum ada pengajuan penarikan.
+        </div>
+
+        <div v-else class="withdrawal-history-list">
+          <article
+            v-for="withdrawal in withdrawals"
+            :key="withdrawal.id"
+            class="withdrawal-history-item"
+          >
+            <div class="withdrawal-history-main">
+              <strong>{{ withdrawal.bankName }}</strong>
+              <span>{{ withdrawal.accountHolder }}</span>
+              <span>{{ formatDate(withdrawal.createdAt) }}</span>
+
+              <span class="withdrawal-account-number">
+                {{ withdrawal.accountNumber }}
+              </span>
+            </div>
+
+            <div class="withdrawal-history-detail">
+              <span
+                class="withdrawal-status"
+                :class="getWithdrawalStatusClass(withdrawal.status)"
+              >
+                {{ getWithdrawalStatusLabel(withdrawal.status) }}
+              </span>
+
+              <strong>
+                {{ formatCurrency(withdrawal.amount) }}
+              </strong>
+
+              <span>
+                Biaya {{ formatCurrency(withdrawal.adminFee) }}
+              </span>
+
+              <button
+                v-if="withdrawal.status === 'PENDING'"
+                class="withdrawal-cancel-button"
+                type="button"
+                @click="openCancelConfirmation(withdrawal)"
+              >
+                Batalkan
+              </button>
+            </div>
+          </article>
+        </div>
+      </section>
+
       <Teleport to="body">
         <div
           v-if="showWithdrawModal"
@@ -162,44 +205,41 @@ const submitWithdrawal = () => {
             aria-labelledby="withdraw-modal-title"
           >
             <div class="withdraw-modal-header">
-              <div>
-                <h2 id="withdraw-modal-title">
-                  Tarik Dana
-                </h2>
-
-                <p>
-                  Ajukan penarikan saldo merchant Anda.
-                </p>
-              </div>
+              <h2 id="withdraw-modal-title">Tarik Dana</h2>
 
               <button
                 class="withdraw-close"
                 type="button"
                 aria-label="Tutup"
+                :disabled="withdrawLoading"
                 @click="closeWithdrawModal"
               >
-                &times;
+                ×
               </button>
             </div>
 
             <div v-if="withdrawSuccess" class="withdraw-success">
-              <div class="withdraw-success-icon" aria-hidden="true">
-                ✓
-              </div>
-
               <h3>Pengajuan Penarikan Berhasil</h3>
 
               <p>
                 Pengajuan penarikan sebesar
                 <strong>
-                  {{ formatCurrency(Number(withdrawAmount)) }}
+                  {{ formatCurrency(withdrawalResult?.amount ?? withdrawAmount) }}
                 </strong>
-                melalui {{ withdrawMethod }} telah berhasil dibuat.
+                melalui
+                {{ withdrawalResult?.bankName ?? withdrawProvider }}
+                telah berhasil dibuat.
               </p>
 
-              <p class="withdraw-simulation-note">
-                Pengajuan belum dikirim ke sistem pencairan.
-                Saldo Anda belum berubah.
+              <p
+                v-if="withdrawalResult?.id"
+                class="withdrawal-result-id"
+              >
+                ID Pengajuan: {{ withdrawalResult.id }}
+              </p>
+
+              <p v-if="withdrawalResult?.status">
+                Status: {{ getWithdrawalStatusLabel(withdrawalResult.status) }}
               </p>
 
               <button
@@ -218,16 +258,11 @@ const submitWithdrawal = () => {
             >
               <div class="withdraw-balance-info">
                 <span>Saldo tersedia</span>
-
-                <strong>
-                  {{ formatCurrency(data.balance.amount) }}
-                </strong>
+                <strong>{{ formatCurrency(data.balance.amount) }}</strong>
               </div>
 
               <div class="withdraw-field">
-                <label for="withdraw-amount">
-                  Nominal penarikan
-                </label>
+                <label for="withdraw-amount">Nominal penarikan</label>
 
                 <input
                   id="withdraw-amount"
@@ -246,9 +281,7 @@ const submitWithdrawal = () => {
               </div>
 
               <div class="withdraw-field">
-                <label for="withdraw-method">
-                  Tujuan pencairan
-                </label>
+                <label for="withdraw-method">Jenis tujuan pencairan</label>
 
                 <select
                   id="withdraw-method"
@@ -261,14 +294,33 @@ const submitWithdrawal = () => {
               </div>
 
               <div class="withdraw-field">
-                <label for="destination-name">
-                  Nama penerima
+                <label for="withdraw-provider">
+                  Nama bank atau e-wallet
                 </label>
+
+                <select
+                  id="withdraw-provider"
+                  v-model="withdrawProvider"
+                  required
+                >
+                  <option
+                    v-for="provider in providerOptions"
+                    :key="provider.value"
+                    :value="provider.value"
+                  >
+                    {{ provider.label }}
+                  </option>
+                </select>
+              </div>
+
+              <div class="withdraw-field">
+                <label for="destination-name">Nama penerima</label>
 
                 <input
                   id="destination-name"
                   v-model="destinationName"
                   type="text"
+                  minlength="2"
                   maxlength="100"
                   placeholder="Masukkan nama penerima"
                   required
@@ -284,12 +336,11 @@ const submitWithdrawal = () => {
                   id="destination-number"
                   v-model="destinationNumber"
                   type="text"
-                  maxlength="30"
-                  :placeholder="
-                    withdrawMethod === 'Bank'
-                      ? 'Masukkan nomor rekening'
-                      : 'Masukkan nomor e-wallet'
-                  "
+                  inputmode="numeric"
+                  minlength="6"
+                  maxlength="20"
+                  pattern="[0-9]{6,20}"
+                  placeholder="Masukkan nomor tujuan"
                   required
                 />
               </div>
@@ -297,7 +348,6 @@ const submitWithdrawal = () => {
               <div class="withdraw-summary">
                 <div>
                   <span>Nominal penarikan</span>
-
                   <strong>
                     {{ formatCurrency(Number(withdrawAmount || 0)) }}
                   </strong>
@@ -305,26 +355,16 @@ const submitWithdrawal = () => {
 
                 <div>
                   <span>Biaya penarikan</span>
-
-                  <strong>
-                    {{ formatCurrency(withdrawFee) }}
-                  </strong>
+                  <strong>{{ formatCurrency(withdrawFee) }}</strong>
                 </div>
 
                 <div class="withdraw-total">
                   <span>Total saldo digunakan</span>
-
-                  <strong>
-                    {{ formatCurrency(totalWithdrawal) }}
-                  </strong>
+                  <strong>{{ formatCurrency(totalWithdrawal) }}</strong>
                 </div>
               </div>
 
-              <p
-                v-if="withdrawError"
-                class="withdraw-error"
-                role="alert"
-              >
+              <p v-if="withdrawError" class="withdraw-error" role="alert">
                 {{ withdrawError }}
               </p>
 
@@ -332,6 +372,7 @@ const submitWithdrawal = () => {
                 <button
                   class="withdraw-cancel"
                   type="button"
+                  :disabled="withdrawLoading"
                   @click="closeWithdrawModal"
                 >
                   Batal
@@ -340,15 +381,95 @@ const submitWithdrawal = () => {
                 <button
                   class="withdraw-submit"
                   type="submit"
+                  :disabled="withdrawLoading"
                 >
-                  Ajukan Penarikan
+                  {{
+                    withdrawLoading
+                      ? 'Memproses...'
+                      : 'Ajukan Penarikan'
+                  }}
                 </button>
               </div>
-
-              <p class="withdraw-simulation-note">
-                Pastikan nominal dan informasi tujuan pencairan sudah benar.
-              </p>
             </form>
+          </section>
+        </div>
+
+        <div
+          v-if="showCancelConfirmation"
+          class="cancel-confirm-overlay"
+          @click.self="closeCancelConfirmation"
+        >
+          <section
+            class="cancel-confirm-modal"
+            role="alertdialog"
+            aria-modal="true"
+            aria-labelledby="cancel-confirm-title"
+            aria-describedby="cancel-confirm-description"
+          >
+            <h2 id="cancel-confirm-title">
+              Batalkan Penarikan?
+            </h2>
+
+            <p id="cancel-confirm-description">
+              Apakah Anda yakin ingin membatalkan pengajuan penarikan ini?
+              Pengajuan yang dibatalkan tidak dapat diproses kembali.
+            </p>
+
+            <div
+              v-if="selectedWithdrawal"
+              class="cancel-confirm-detail"
+            >
+              <div>
+                <span>Tujuan pencairan</span>
+                <strong>{{ selectedWithdrawal.bankName }}</strong>
+              </div>
+
+              <div>
+                <span>Nominal penarikan</span>
+                <strong>
+                  {{ formatCurrency(selectedWithdrawal.amount) }}
+                </strong>
+              </div>
+
+              <div>
+                <span>Biaya admin</span>
+                <strong>
+                  {{ formatCurrency(selectedWithdrawal.adminFee) }}
+                </strong>
+              </div>
+            </div>
+
+            <p
+              v-if="cancelConfirmationError"
+              class="cancel-confirm-error"
+              role="alert"
+            >
+              {{ cancelConfirmationError }}
+            </p>
+
+            <div class="cancel-confirm-actions">
+              <button
+                class="cancel-confirm-back"
+                type="button"
+                :disabled="Boolean(withdrawCancelLoadingId)"
+                @click="closeCancelConfirmation"
+              >
+                Jangan Batalkan
+              </button>
+
+              <button
+                class="cancel-confirm-submit"
+                type="button"
+                :disabled="Boolean(withdrawCancelLoadingId)"
+                @click="confirmCancelWithdrawal"
+              >
+                {{
+                  withdrawCancelLoadingId
+                    ? 'Memproses...'
+                    : 'Ya, Batalkan'
+                }}
+              </button>
+            </div>
           </section>
         </div>
       </Teleport>

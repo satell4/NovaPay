@@ -118,7 +118,7 @@ a.brand:hover {
   justify-content: space-between;
   gap: 18px;
   padding: 23px 25px;
-  color: white;
+  color: #FFFFFF;
   background: linear-gradient(112deg, var(--primary), var(--primary-dark));
   border-radius: 16px;
   box-shadow: 0 8px 22px rgba(99, 102, 241, 0.18);
@@ -167,10 +167,6 @@ a.brand:hover {
   color: var(--primary-dark);
   background: #EEF0FF;
   transform: translateY(-1px);
-}
-
-.withdraw-button span {
-  margin-left: 9px;
 }
 
 .withdraw-fee {
@@ -235,7 +231,7 @@ a.brand:hover {
   justify-content: center;
   padding: 15px 24px;
   color: #8B96A8;
-  background: white;
+  background: #FFFFFF;
   border-top: 1px solid var(--line);
   font: 500 11px var(--font-heading);
 }
@@ -253,7 +249,7 @@ a.brand:hover {
   inset: 0 auto 0 0;
   width: min(292px, 86vw);
   overflow-y: auto;
-  background: white;
+  background: #FFFFFF;
   box-shadow: 15px 0 40px rgba(20, 35, 59, 0.12);
 }
 
@@ -270,7 +266,7 @@ a.brand:hover {
   width: 42px;
   height: 42px;
   color: var(--ink);
-  background: white;
+  background: #FFFFFF;
   border: 1px solid var(--line);
   border-radius: 12px;
   font-size: 26px;
@@ -351,27 +347,66 @@ a.brand:hover {
   font: 800 21px var(--font-heading);
 }
 
-.withdraw-modal-header p {
-  margin: 6px 0 0;
-  color: var(--muted);
-  font-size: 12px;
-}
-
 .withdraw-close {
+  position: relative;
   width: 36px;
   height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   flex-shrink: 0;
-  color: var(--muted);
+  padding: 0;
+  color: transparent;
   background: #F5F7FC;
   border: 0;
-  border-radius: 10px;
-  font-size: 25px;
-  line-height: 1;
+  border-radius: 9px;
+  font-size: 0;
+  line-height: 0;
+  transition: 0.2s ease;
+}
+
+.withdraw-close::before,
+.withdraw-close::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 15px;
+  height: 2px;
+  background: var(--muted);
+  border-radius: 2px;
+  transition: background 0.2s ease;
+}
+
+.withdraw-close::before {
+  transform: translate(-50%, -50%) rotate(45deg);
+}
+
+.withdraw-close::after {
+  transform: translate(-50%, -50%) rotate(-45deg);
 }
 
 .withdraw-close:hover {
-  color: var(--ink);
   background: #E9ECF5;
+}
+
+.withdraw-close:hover::before,
+.withdraw-close:hover::after {
+  background: var(--ink);
+}
+
+.withdraw-close:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.withdraw-close:disabled:hover {
+  background: #F5F7FC;
+}
+
+.withdraw-close:disabled:hover::before,
+.withdraw-close:disabled:hover::after {
+  background: var(--muted);
 }
 
 .withdraw-form {
@@ -491,6 +526,7 @@ a.brand:hover {
   padding: 10px 16px;
   border-radius: 10px;
   font: 700 11px var(--font-heading);
+  transition: 0.2s ease;
 }
 
 .withdraw-cancel {
@@ -513,12 +549,10 @@ a.brand:hover {
   background: var(--primary-dark);
 }
 
-.withdraw-simulation-note {
-  margin: 0;
-  color: var(--muted);
-  font-size: 10px;
-  line-height: 1.6;
-  text-align: center;
+.withdraw-submit:disabled,
+.withdraw-cancel:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
 }
 
 .withdraw-success {
@@ -527,18 +561,6 @@ a.brand:hover {
   align-items: center;
   gap: 13px;
   text-align: center;
-}
-
-.withdraw-success-icon {
-  width: 54px;
-  height: 54px;
-  display: grid;
-  place-items: center;
-  color: #FFFFFF;
-  background: var(--secondary);
-  border-radius: 50%;
-  font-size: 27px;
-  font-weight: 700;
 }
 
 .withdraw-success h3 {
@@ -557,6 +579,338 @@ a.brand:hover {
 .withdraw-success .withdraw-submit {
   width: 100%;
   margin-top: 7px;
+}
+
+.preview-banner {
+  display: none;
+}
+
+.withdrawal-history-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.withdrawal-history-heading .section-title {
+  margin-bottom: 0;
+}
+
+.withdrawal-refresh-button {
+  min-height: 38px;
+  padding: 8px 16px;
+  color: var(--primary-dark);
+  background: #FFFFFF;
+  border: 1px solid #D9DDF0;
+  border-radius: 9px;
+  font: 600 12px var(--font-heading);
+  box-shadow: 0 2px 6px rgba(20, 35, 59, 0.06);
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.withdrawal-refresh-button:hover {
+  color: #FFFFFF;
+  background: var(--primary);
+  border-color: var(--primary);
+  box-shadow: 0 3px 9px rgba(99, 102, 241, 0.18);
+}
+
+.withdrawal-refresh-button:active {
+  transform: translateY(1px);
+}
+
+.withdrawal-refresh-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+.withdrawal-history-list {
+  display: grid;
+  gap: 12px;
+}
+
+.withdrawal-history-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 20px;
+  padding: 16px;
+  background: #FFFFFF;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: 0 3px 12px rgba(20, 35, 59, 0.035);
+}
+
+.withdrawal-history-main,
+.withdrawal-history-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.withdrawal-history-main strong,
+.withdrawal-history-detail strong {
+  color: var(--ink);
+  font: 700 14px var(--font-heading);
+}
+
+.withdrawal-history-main span,
+.withdrawal-history-detail span {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.withdrawal-account-number {
+  letter-spacing: 0.5px;
+}
+
+.withdrawal-history-detail {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+  text-align: right;
+}
+
+.withdrawal-history-detail .withdrawal-status {
+  order: 1;
+  display: block;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  font: 600 12px var(--font-heading);
+}
+
+.withdrawal-history-detail > strong {
+  order: 2;
+}
+
+.withdrawal-history-detail > span:not(.withdrawal-status) {
+  order: 3;
+}
+
+.withdrawal-history-detail .withdrawal-cancel-button {
+  order: 4;
+}
+
+.withdrawal-status.status-pending,
+.withdrawal-status.status-processing {
+  color: #B7791F;
+}
+
+.withdrawal-status.status-success {
+  color: #16845B;
+}
+
+.withdrawal-status.status-failed,
+.withdrawal-status.status-cancelled {
+  color: #DC2626;
+}
+
+.withdrawal-cancel-button {
+  min-height: 32px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px 12px;
+  color: #DC2626;
+  background: #FFFFFF;
+  border: 1px solid #FECACA;
+  border-radius: 8px;
+  font: 600 12px var(--font-body);
+  text-decoration: none;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.withdrawal-cancel-button:hover {
+  color: #B91C1C;
+  background: #FEF2F2;
+  border-color: #FCA5A5;
+}
+
+.withdrawal-cancel-button:active {
+  transform: translateY(1px);
+}
+
+.withdrawal-history-state {
+  padding: 24px 16px;
+  color: var(--muted);
+  background: #FFFFFF;
+  border: 1px dashed #D1D5DB;
+  border-radius: 12px;
+  font-size: 13px;
+  text-align: center;
+}
+
+.withdrawal-history-error {
+  padding: 16px;
+  color: #B91C1C;
+  background: #FEF2F2;
+  border: 1px solid #FECACA;
+  border-radius: 12px;
+  font-size: 13px;
+}
+
+.withdrawal-history-error p {
+  margin: 0 0 10px;
+}
+
+.withdrawal-history-error button {
+  padding: 7px 12px;
+  color: #FFFFFF;
+  background: #DC2626;
+  border: none;
+  border-radius: 7px;
+  font: 600 12px var(--font-body);
+  cursor: pointer;
+}
+
+.withdrawal-result-id {
+  overflow-wrap: anywhere;
+  font-size: 12px;
+}
+
+.cancel-confirm-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(15, 23, 42, 0.58);
+  animation: cancel-overlay-in 0.2s ease;
+}
+
+.cancel-confirm-modal {
+  width: min(100%, 430px);
+  padding: 28px;
+  background: #FFFFFF;
+  border: 1px solid rgba(225, 231, 240, 0.8);
+  border-radius: 20px;
+  box-shadow: 0 24px 70px rgba(15, 23, 42, 0.2);
+  text-align: center;
+  animation: cancel-modal-in 0.22s ease;
+}
+
+.cancel-confirm-modal h2 {
+  margin: 0 0 10px;
+  color: var(--ink);
+  font: 800 20px var(--font-heading);
+}
+
+.cancel-confirm-modal > p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+.cancel-confirm-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 20px 0;
+  padding: 16px;
+  background: #F7F8FC;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  text-align: left;
+}
+
+.cancel-confirm-detail > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.cancel-confirm-detail span {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.cancel-confirm-detail strong {
+  color: var(--ink);
+  font: 700 12px var(--font-heading);
+  text-align: right;
+}
+
+.cancel-confirm-error {
+  margin: 14px 0 0 !important;
+  padding: 10px 12px;
+  color: #B42318 !important;
+  background: #FEF3F2;
+  border-radius: 9px;
+  text-align: left;
+}
+
+.cancel-confirm-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 22px;
+}
+
+.cancel-confirm-back,
+.cancel-confirm-submit {
+  min-height: 44px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  font: 700 11px var(--font-heading);
+  transition: 0.2s ease;
+}
+
+.cancel-confirm-back {
+  color: #526078;
+  background: #F1F3F8;
+  border: 1px solid var(--line);
+}
+
+.cancel-confirm-back:hover {
+  background: #E7EAF2;
+}
+
+.cancel-confirm-submit {
+  color: #FFFFFF;
+  background: var(--primary);
+  border: 1px solid var(--primary);
+}
+
+.cancel-confirm-submit:hover {
+  background: var(--primary-dark);
+}
+
+.cancel-confirm-back:disabled,
+.cancel-confirm-submit:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+@keyframes cancel-overlay-in {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes cancel-modal-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
 }
 
 @media (max-width: 900px) {
@@ -594,6 +948,37 @@ a.brand:hover {
 
   .withdraw-cancel,
   .withdraw-form-actions .withdraw-submit {
+    width: 100%;
+  }
+
+  .withdrawal-history-item {
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .withdrawal-history-detail {
+    align-items: flex-start;
+    text-align: left;
+  }
+
+  .withdrawal-history-heading {
+    align-items: flex-start;
+  }
+
+  .withdrawal-history-heading .section-title {
+    max-width: 65%;
+  }
+
+  .cancel-confirm-modal {
+    padding: 23px 19px;
+  }
+
+  .cancel-confirm-actions {
+    grid-template-columns: 1fr;
+  }
+
+  .cancel-confirm-back,
+  .cancel-confirm-submit {
     width: 100%;
   }
 }

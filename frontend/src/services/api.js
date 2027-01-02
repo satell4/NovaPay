@@ -1,4 +1,5 @@
 export const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000'
+
 const MOCK_BASE_URL = '/data'
 
 async function request(path) {
@@ -12,15 +13,14 @@ async function request(path) {
 }
 
 async function requestDashboard() {
-  const token = localStorage.getItem('token')
-
+  const token = getToken()
   let response
 
   try {
     response = await fetch(`${API_BASE_URL}/dashboard/stats`, {
       headers: {
-        ...(token ? { Authorization: `Bearer ${token}` } : {})
-      }
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
     })
   } catch {
     throw new Error('Tidak bisa terhubung ke server. Pastikan backend sudah berjalan.')
@@ -43,7 +43,7 @@ export const getDashboard = async () => {
   return {
     balance: {
       amount: Number(result.balance ?? 0),
-      withdrawFee: Number(result.withdrawFee ?? 3500)
+      withdrawFee: Number(result.withdrawFee ?? 3500),
     },
     dataReady: result.dataReady ?? false,
     stats: [
@@ -51,39 +51,87 @@ export const getDashboard = async () => {
         title: 'Transaksi Hari Ini',
         subtitle: result.period?.today ?? 'Hari ini',
         value: Number(result.transactionsToday ?? 0),
-        format: 'currency'
+        format: 'currency',
       },
       {
         title: 'Transaksi Bulan Ini',
         subtitle: result.period?.month ?? 'Bulan ini',
         value: Number(result.transactionsMonth ?? 0),
-        format: 'currency'
+        format: 'currency',
       },
       {
         title: 'Transaksi Tahun Ini',
         subtitle: `Tahun ${result.period?.year ?? new Date().getFullYear()}`,
         value: Number(result.transactionsYear ?? 0),
-        format: 'currency'
+        format: 'currency',
       },
       {
         title: 'Total Transaksi Pending',
         subtitle: 'Menunggu pembayaran',
         value: Number(result.pendingAmount ?? 0),
-        format: 'currency'
+        format: 'currency',
       },
       {
         title: 'Volume My QRIS',
         subtitle: 'Bulan ini',
         value: Number(result.qrisVolume ?? 0),
-        format: 'currency'
+        format: 'currency',
       },
       {
         title: 'Success Rate',
         subtitle: 'Transaksi berhasil',
         value: Number(result.successRate ?? 0),
-        format: 'percent'
-      }
-    ]
+        format: 'percent',
+      },
+    ],
+  }
+}
+
+export async function getDashboardPreview() {
+  return {
+    balance: {
+      amount: 15750000,
+      withdrawFee: 3500,
+    },
+    dataReady: true,
+    stats: [
+      {
+        title: 'Transaksi Hari Ini',
+        subtitle: '2 Januari 2027',
+        value: 825000,
+        format: 'currency',
+      },
+      {
+        title: 'Transaksi Bulan Ini',
+        subtitle: 'Januari 2027',
+        value: 14250000,
+        format: 'currency',
+      },
+      {
+        title: 'Transaksi Tahun Ini',
+        subtitle: 'Tahun 2027',
+        value: 14250000,
+        format: 'currency',
+      },
+      {
+        title: 'Total Transaksi Pending',
+        subtitle: 'Menunggu pembayaran',
+        value: 750000,
+        format: 'currency',
+      },
+      {
+        title: 'Volume My QRIS',
+        subtitle: 'Bulan ini',
+        value: 6150000,
+        format: 'currency',
+      },
+      {
+        title: 'Success Rate',
+        subtitle: 'Transaksi berhasil',
+        value: 96.4,
+        format: 'percent',
+      },
+    ],
   }
 }
 
@@ -93,14 +141,6 @@ export const getUsers = () => request('users.json')
 export const getFeatures = () => request('features.json')
 export const getEndpoints = () => request('endpoints.json')
 
-// ============================================================
-// AUTH API (backend NestJS sungguhan, bukan mock)
-// ============================================================
-
-export const getLandingStats = () => apiRequest('/public/landing-stats')
-export const sendInquiry = (body) => apiRequest('/inquiries', { method: 'POST', body })
-
-/** Ambil pesan error dari response backend NestJS. */
 async function parseError(response) {
   let message = 'Terjadi kesalahan pada server. Coba lagi nanti.'
 
@@ -113,7 +153,7 @@ async function parseError(response) {
       message = data.message
     }
   } catch {
-    // Response bukan JSON, pakai pesan default.
+    message = 'Terjadi kesalahan pada server. Coba lagi nanti.'
   }
 
   return new Error(message)
@@ -136,42 +176,84 @@ async function apiRequest(path, { method = 'GET', body, token } = {}) {
   }
 
   if (!response.ok) {
-    if (response.status === 429) throw new Error('Terlalu banyak permintaan. Coba lagi dalam satu menit.')
+    if (response.status === 429) {
+      throw new Error('Terlalu banyak permintaan. Coba lagi dalam satu menit.')
+    }
+
     throw await parseError(response)
+  }
+
+  if (response.status === 204) {
+    return null
   }
 
   return response.json()
 }
 
-/** POST /auth/register */
+export const getLandingStats = () => apiRequest('/public/landing-stats')
+
+export const sendInquiry = (body) =>
+  apiRequest('/inquiries', {
+    method: 'POST',
+    body,
+  })
+
 export const registerUser = (payload) =>
-  apiRequest('/auth/register', { method: 'POST', body: payload })
+  apiRequest('/auth/register', {
+    method: 'POST',
+    body: payload,
+  })
 
-/** POST /auth/login -> { access_token, user } */
 export const loginUser = (payload) =>
-  apiRequest('/auth/login', { method: 'POST', body: payload })
+  apiRequest('/auth/login', {
+    method: 'POST',
+    body: payload,
+  })
 
-/** GET /auth/profile (butuh JWT) */
 export const getAuthProfile = (token = getToken()) =>
   apiRequest('/auth/profile', { token })
 
-/** POST /auth/ai-security-check -> { score, level, issues, advice, source } */
-export const checkPasswordSecurity = (password) =>
-  apiRequest('/auth/ai-security-check', { method: 'POST', body: { password } })
-
-/** GET /users/profile (butuh JWT) */
 export const getUserProfile = (token = getToken()) =>
   apiRequest('/users/profile', { token })
 
-/** PATCH /users/profile -> { message, user } */
 export const updateUserProfile = (payload, token = getToken()) =>
-  apiRequest('/users/profile', { method: 'PATCH', body: payload, token })
+  apiRequest('/users/profile', {
+    method: 'PATCH',
+    body: payload,
+    token,
+  })
 
-/** PATCH /users/password -> { message } */
 export const changeUserPassword = (payload, token = getToken()) =>
-  apiRequest('/users/password', { method: 'PATCH', body: payload, token })
+  apiRequest('/users/password', {
+    method: 'PATCH',
+    body: payload,
+    token,
+  })
 
-// --- Helper penyimpanan sesi di localStorage ---
+export const checkPasswordSecurity = (password) =>
+  apiRequest('/auth/ai-security-check', {
+    method: 'POST',
+    body: { password },
+  })
+
+export const createWithdrawal = (payload, token = getToken()) =>
+  apiRequest('/withdrawals', {
+    method: 'POST',
+    body: payload,
+    token,
+  })
+
+export const getWithdrawals = (token = getToken()) =>
+  apiRequest('/withdrawals', { token })
+
+export const getWithdrawal = (id, token = getToken()) =>
+  apiRequest(`/withdrawals/${encodeURIComponent(id)}`, { token })
+
+export const cancelWithdrawal = (id, token = getToken()) =>
+  apiRequest(`/withdrawals/${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+    token,
+  })
 
 export const getToken = () => localStorage.getItem('token')
 
@@ -188,26 +270,26 @@ export function getCurrentUser() {
   }
 }
 
-/** Baca klaim `exp` dari JWT tanpa memverifikasi tanda tangan (itu tugas backend). */
 function isTokenExpired(token) {
   try {
     const payload = JSON.parse(atob(token.split('.')[1]))
-    if (!payload.exp) return false
+
+    if (!payload.exp) {
+      return false
+    }
+
     return payload.exp * 1000 <= Date.now()
   } catch {
-    // Token tidak berbentuk JWT -> anggap tidak dipakai.
     return true
   }
 }
 
-/**
- * Dipakai penjaga rute. Token yang sudah kedaluwarsa dianggap tidak login
- * dan sesinya dibersihkan, supaya tidak masuk halaman yang langsung gagal 401.
- */
 export function isLoggedIn() {
   const token = getToken()
 
-  if (!token) return false
+  if (!token) {
+    return false
+  }
 
   if (isTokenExpired(token)) {
     clearSession()
