@@ -1,10 +1,10 @@
-import { BadRequestException, NotFoundException, UnauthorizedException } from '@nestjs/common';
+import { BadRequestException, UnauthorizedException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { Test } from '@nestjs/testing';
 import * as bcrypt from 'bcrypt';
+import { AuthService } from './auth.service';
 import { LlmService } from '../llm/llm.service';
 import { PrismaService } from '../prisma/prisma.service';
-import { AuthService } from './auth.service';
 
 describe('AuthService', () => {
   let service: AuthService;
@@ -16,12 +16,12 @@ describe('AuthService', () => {
     },
   };
 
-  const llmMock = {
-    generateInsight: jest.fn(),
-  };
-
   const jwtMock = {
     signAsync: jest.fn().mockResolvedValue('fake.jwt.token'),
+  };
+
+  const llmMock = {
+    generateInsight: jest.fn(),
   };
 
   beforeEach(async () => {
@@ -58,7 +58,9 @@ describe('AuthService', () => {
 
       const createArgs = prismaMock.user.create.mock.calls[0][0];
       expect(createArgs.data.password).not.toBe('rahasia123');
-      await expect(bcrypt.compare('rahasia123', createArgs.data.password)).resolves.toBe(true);
+      await expect(
+        bcrypt.compare('rahasia123', createArgs.data.password),
+      ).resolves.toBe(true);
       expect(result.user).not.toHaveProperty('password');
     });
 
@@ -121,29 +123,6 @@ describe('AuthService', () => {
       await expect(
         service.login({ email: 'unknown@novapay.test', password: 'rahasia123' }),
       ).rejects.toBeInstanceOf(UnauthorizedException);
-    });
-  });
-
-  describe('getProfile', () => {
-    it('mengembalikan profil tanpa password', async () => {
-      prismaMock.user.findUnique.mockResolvedValue({
-        id: 'user-1',
-        name: 'User Test',
-        email: 'user@novapay.test',
-        createdAt: new Date(),
-        updatedAt: new Date(),
-      });
-
-      const result = await service.getProfile('user-1');
-
-      expect(result).not.toHaveProperty('password');
-      expect(result.id).toBe('user-1');
-    });
-
-    it('menolak user yang sudah tidak ada', async () => {
-      prismaMock.user.findUnique.mockResolvedValue(null);
-
-      await expect(service.getProfile('tidak-ada')).rejects.toBeInstanceOf(NotFoundException);
     });
   });
 

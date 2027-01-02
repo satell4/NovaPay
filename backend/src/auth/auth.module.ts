@@ -10,21 +10,15 @@ import { JwtStrategy } from './jwt.strategy';
 @Module({
   imports: [
     PassportModule.register({ defaultStrategy: 'jwt' }),
-    // registerAsync, bukan register: kuncinya dibaca saat injeksi, setelah
-    // ConfigModule selesai memuat .env. Kalau dibaca saat impor modul,
-    // process.env masih kosong dan aplikasi gagal menyala.
-    JwtModule.registerAsync({
-      useFactory: () => ({
-        secret: getJwtSecret(),
-        signOptions: {
-          expiresIn: (process.env.JWT_EXPIRES_IN || '1d') as `${number}d`,
-        },
-      }),
+    JwtModule.register({
+      secret: getJwtSecret(),
+      signOptions: { expiresIn: (process.env.JWT_EXPIRES_IN || '1d') as `${number}d` },
     }),
   ],
   controllers: [AuthController],
   providers: [AuthService, JwtStrategy, JwtAuthGuard],
-  // Diekspor supaya modul lain cukup menulis @UseGuards(JwtAuthGuard).
+  // Diekspor supaya modul lain (products, pos, transactions, dashboard, dll)
+  // bisa langsung pakai @UseGuards(JwtAuthGuard).
   exports: [AuthService, JwtAuthGuard, JwtModule, PassportModule],
 })
 export class AuthModule {}

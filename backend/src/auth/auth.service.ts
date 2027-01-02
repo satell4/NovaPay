@@ -11,7 +11,6 @@ import { PrismaService } from '../prisma/prisma.service';
 import { AiSecurityCheckDto, LoginDto, RegisterDto } from './dto/auth.dto';
 import { analyzePassword, buildFallbackAdvice, describeForAi } from './password-strength';
 
-// Kolom yang aman dikirim ke client: password sengaja tidak pernah ikut.
 const SAFE_USER_SELECT = {
   id: true,
   name: true,
@@ -61,8 +60,6 @@ export class AuthService {
       where: { email: dto.email },
     });
 
-    // Pesan error disamakan untuk email salah dan password salah,
-    // supaya tidak membocorkan email mana yang terdaftar.
     if (!user) {
       throw new UnauthorizedException('Email atau password salah.');
     }
