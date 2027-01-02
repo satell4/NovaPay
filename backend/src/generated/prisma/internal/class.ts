@@ -23,7 +23,7 @@ const config: runtime.GetPrismaClientConfig = {
       "value": "prisma-client"
     },
     "output": {
-      "value": "C:\\Users\\Lenovo\\AppData\\Local\\Temp\\claude\\s\\445905715420\\scratchpad\\novapay-satell\\backend\\src\\generated\\prisma",
+      "value": "C:\\Users\\Lenovo\\Documents\\Ilham\\semester 5\\NovaPay-COTS\\backend\\src\\generated\\prisma",
       "fromEnvVar": null
     },
     "config": {
@@ -38,7 +38,7 @@ const config: runtime.GetPrismaClientConfig = {
       }
     ],
     "previewFeatures": [],
-    "sourceFilePath": "C:\\Users\\Lenovo\\AppData\\Local\\Temp\\claude\\s\\445905715420\\scratchpad\\novapay-satell\\backend\\prisma\\schema.prisma",
+    "sourceFilePath": "C:\\Users\\Lenovo\\Documents\\Ilham\\semester 5\\NovaPay-COTS\\backend\\prisma\\schema.prisma",
     "isCustomOutput": true
   },
   "relativePath": "../../../prisma",
