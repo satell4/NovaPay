@@ -92,6 +92,34 @@ describe('Landing page', () => {
     expect(db.inquiry.create).toHaveBeenCalledTimes(2);
   });
 
+  it('accepts Prisma CUIDs and rejects malformed inquiry IDs', async () => {
+    const http = request(app.getHttpServer());
+    const cuid = 'cm1234567890abcdefghijklm';
+    const path = '/inquiries/' + cuid;
+    db.inquiry.findUniqueOrThrow.mockResolvedValueOnce({ id: cuid });
+    await http
+      .get(path)
+      .set('Authorization', 'admin')
+      .expect(200, { id: cuid });
+    await http
+      .patch(path)
+      .set('Authorization', 'admin')
+      .send({ status: 'IN_PROGRESS' })
+      .expect(200);
+    expect(db.inquiry.update).toHaveBeenCalledWith({
+      where: { id: cuid },
+      data: { status: 'IN_PROGRESS' },
+    });
+    await http.delete(path).set('Authorization', 'admin').expect(200);
+    expect(db.inquiry.delete).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { id: cuid } }),
+    );
+    await http
+      .get('/inquiries/invalid')
+      .set('Authorization', 'admin')
+      .expect(400);
+  });
+
   it('restricts inbox access and handles missing records', async () => {
     const http = request(app.getHttpServer());
     await http.get('/inquiries').set('Authorization', 'merchant').expect(403);

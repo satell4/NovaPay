@@ -8,7 +8,7 @@ import {
   Injectable,
   NotFoundException,
   Param,
-  ParseUUIDPipe,
+  PipeTransform,
   Patch,
   Post,
   UseGuards,
@@ -19,6 +19,7 @@ import {
 } from '@nestjs/common';
 import { ApiBearerAuth } from '@nestjs/swagger';
 import { Throttle, ThrottlerGuard } from '@nestjs/throttler';
+import { isUUID } from 'class-validator';
 import { Prisma } from '../generated/prisma/client';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { PrismaService } from '../prisma/prisma.service';
@@ -48,6 +49,17 @@ async function existing<T>(query: Promise<T>) {
       throw new NotFoundException('Pesan tidak ditemukan.');
     }
     throw error;
+  }
+}
+
+// Prisma now generates CUIDs. Older inquiries still use UUIDs.
+@Injectable()
+class InquiryIdPipe implements PipeTransform<string, string> {
+  transform(value: string) {
+    if (!/^c[a-z0-9]{24}$/.test(value) && !isUUID(value)) {
+      throw new BadRequestException('ID pesan tidak valid.');
+    }
+    return value;
   }
 }
 
@@ -81,7 +93,7 @@ export class InquiriesController {
   @Get(':id')
   @ApiBearerAuth()
   @UseGuards(JwtAuthGuard, InquiryAdminGuard)
-  detail(@Param('id', ParseUUIDPipe) id: string) {
+  detail(@Param('id', InquiryIdPipe) id: string) {
     return existing(this.prisma.inquiry.findUniqueOrThrow({ where: { id } }));
   }
 
@@ -89,7 +101,7 @@ export class InquiriesController {
   @ApiBearerAuth()
   @UseGuards(JwtAuthGuard, InquiryAdminGuard)
   update(
-    @Param('id', ParseUUIDPipe) id: string,
+    @Param('id', InquiryIdPipe) id: string,
     @Body() data: UpdateInquiryDto,
   ) {
     return existing(this.prisma.inquiry.update({ where: { id }, data }));
@@ -98,7 +110,7 @@ export class InquiriesController {
   @Delete(':id')
   @ApiBearerAuth()
   @UseGuards(JwtAuthGuard, InquiryAdminGuard)
-  remove(@Param('id', ParseUUIDPipe) id: string) {
+  remove(@Param('id', InquiryIdPipe) id: string) {
     return existing(
       this.prisma.inquiry.delete({ where: { id }, select: { id: true } }),
     );
