@@ -1,5 +1,5 @@
 node_modules/
-src/generated/
+
 dist/
 coverage/
 
@@ -7,4 +7,9 @@ coverage/
 .env.*
 !.env.example
 
+src/generated/prisma/
+/generated/prisma/
+
 *.tsbuildinfo
+jest.config.js
+jest.config.js.map

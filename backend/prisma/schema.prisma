@@ -31,7 +31,6 @@ model User {
   updatedAt   DateTime     @updatedAt
   wallet      Wallet?
   withdrawals Withdrawal[]
-  apiKeys     ApiKey[]
 
   @@map("users")
 }
@@ -45,7 +44,6 @@ model ApiKey {
   createdAt  DateTime  @default(now())
   revokedAt  DateTime?
   lastUsedAt DateTime?
-  owner      User      @relation(fields: [ownerId], references: [id], onDelete: Cascade)
 
   @@index([ownerId, createdAt])
   @@index([ownerId, revokedAt])
@@ -100,7 +98,7 @@ model PosTransactionItem {
 }
 
 model Transaction {
-  id                String   @id @default(cuid())
+  id                String   @id @default(uuid())
   title             String
   description       String?
   recipientOrSender String?
@@ -134,7 +132,7 @@ model Withdrawal {
   userId        String
   walletId      String
   amount        Decimal          @db.Decimal(18, 2)
-  adminFee       Decimal          @db.Decimal(18, 2)
+  adminFee      Decimal          @db.Decimal(18, 2)
   totalAmount   Decimal          @db.Decimal(18, 2)
   bankName      String
   accountNumber String
