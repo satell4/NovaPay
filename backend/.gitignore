@@ -1,0 +1,14 @@
+node_modules/
+dist/
+
+# Environment variables
+.env
+.env.*
+!.env.example
+
+# Prisma generated client
+/generated/prisma/
+src/generated/prisma/
+
+# TypeScript build cache
+*.tsbuildinfo
